@@ -336,7 +336,15 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Wyzwanie01_StudenciZWiecejNizJednymAktywnymPrzedmiotem()
     {
-        throw Niezaimplementowano(nameof(Wyzwanie01_StudenciZWiecejNizJednymAktywnymPrzedmiotem));
+        return DaneUczelni.Studenci
+            .Join(DaneUczelni.Zapisy.Where(z => z.CzyAktywny),
+                s => s.Id,
+                z => z.PrzedmiotId,
+                (s, z) => new { s.Imie, s.Nazwisko }
+            )
+            .GroupBy(gr => new { gr.Imie, gr.Nazwisko })
+            .Where(gr => gr.Count() > 1)
+            .Select(x => $"{x.Key.Imie} {x.Key.Nazwisko} {x.Count()}");
     }
 
     /// <summary>
@@ -353,7 +361,16 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Wyzwanie02_PrzedmiotyStartujaceWKwietniuBezOcenKoncowych()
     {
-        throw Niezaimplementowano(nameof(Wyzwanie02_PrzedmiotyStartujaceWKwietniuBezOcenKoncowych));
+        return DaneUczelni.Przedmioty
+            .Where(p => p.DataStartu.Month == 4 && p.DataStartu.Year == 2026)
+            .Join(DaneUczelni.Zapisy,
+                p => p.Id,
+                z => z.PrzedmiotId,
+                (p, z) => new { nazwa = p.Nazwa, ocenaK = z.OcenaKoncowa })
+            .GroupBy(x => x.nazwa)
+            .Where(gr =>
+                gr.All(x => x.ocenaK == null))
+            .Select(gr => gr.Key);
     }
 
     /// <summary>
@@ -371,7 +388,20 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Wyzwanie03_ProwadzacyISredniaOcenNaIchPrzedmiotach()
     {
-        throw Niezaimplementowano(nameof(Wyzwanie03_ProwadzacyISredniaOcenNaIchPrzedmiotach));
+        return DaneUczelni.Prowadzacy
+            .LeftJoin(DaneUczelni.Przedmioty,
+                pr => pr.Id,
+                p => p.ProwadzacyId,
+                (pr, p) => new { Prowadzacy = pr, Przedmiot = p })
+            .LeftJoin(DaneUczelni.Zapisy.Where(z => z.OcenaKoncowa is not null),
+                x => x.Przedmiot.Id,
+                z => z.PrzedmiotId,
+                (x, z) => new
+                {
+                    imie = x.Prowadzacy.Imie, nazwisko = x.Prowadzacy.Nazwisko, z.OcenaKoncowa
+                })
+            .GroupBy(x => new { x.imie, x.nazwisko })
+            .Select(gr => $"{gr.Key.imie} {gr.Key.nazwisko} {gr.Average(x => x.OcenaKoncowa)}");
     }
 
     /// <summary>
@@ -389,7 +419,14 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Wyzwanie04_MiastaILiczbaAktywnychZapisow()
     {
-        throw Niezaimplementowano(nameof(Wyzwanie04_MiastaILiczbaAktywnychZapisow));
+        return DaneUczelni.Studenci
+            .Join(DaneUczelni.Zapisy.Where(z => z.CzyAktywny),
+                s => s.Id,
+                z => z.StudentId,
+                (s, z) => new { s.Miasto })
+            .GroupBy(x => x.Miasto)
+            .OrderByDescending(gr => gr.Count())
+            .Select(gr => $"{gr.Key} {gr.Count()}");
     }
 
     private static NotImplementedException Niezaimplementowano(string nazwaMetody)
